@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RideNow - Booking Details</title>
+  <script src="https://cdn.tailwindcss.com"></script> <!-- [web:59] -->
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center px-4">
+
+  <div class="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full">
+    <h1 class="text-2xl font-bold text-orange-600 mb-3">📅 Confirm Booking</h1>
+    <p class="text-gray-500 mb-4">Choose date & time, then proceed to payment.</p>
+
+    <div id="carInfo" class="bg-gray-100 p-4 rounded mb-4 text-sm text-gray-700">
+      Loading car details...
+    </div>
+
+    <!-- Dates & times -->
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <div>
+        <label class="text-sm font-semibold text-gray-700 block mb-1">Start Date</label>
+        <input type="date" id="startDate" class="w-full border rounded px-3 py-2" />
+      </div>
+      <div>
+        <label class="text-sm font-semibold text-gray-700 block mb-1">Start Time</label>
+        <input type="time" id="startTime" class="w-full border rounded px-3 py-2" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div>
+        <label class="text-sm font-semibold text-gray-700 block mb-1">End Date</label>
+        <input type="date" id="endDate" class="w-full border rounded px-3 py-2" />
+      </div>
+      <div>
+        <label class="text-sm font-semibold text-gray-700 block mb-1">End Time</label>
+        <input type="time" id="endTime" class="w-full border rounded px-3 py-2" />
+      </div>
+    </div>
+
+    <!-- Cost summary -->
+    <div id="costBox" class="bg-orange-50 border border-orange-200 rounded-lg p-3 text-sm mb-4 hidden">
+      <p><span class="font-semibold">Duration:</span> <span id="hoursText">0</span> hours</p>
+      <p><span class="font-semibold">Total Amount:</span> ₹<span id="totalAmount">0</span></p>
+    </div>
+
+    <button id="confirmBtn"
+      class="w-full bg-orange-600 text-white py-3 rounded-lg font-semibold hover:scale-105 transition-all">
+      ✅ Calculate & Go to Payment
+    </button>
+
+    <button onclick="cancelBooking()" class="mt-3 w-full text-gray-600 hover:underline">
+      Cancel & Back to Cars
+    </button>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const carId = params.get("carId");
+
+    const carInfoDiv = document.getElementById("carInfo");
+    const startDateInput = document.getElementById("startDate");
+    const startTimeInput = document.getElementById("startTime");
+    const endDateInput = document.getElementById("endDate");
+    const endTimeInput = document.getElementById("endTime");
+    const confirmBtn = document.getElementById("confirmBtn");
+    const costBox = document.getElementById("costBox");
+    const hoursText = document.getElementById("hoursText");
+    const totalAmountSpan = document.getElementById("totalAmount");
+
+    let currentCar = null;
+
+    // Show car info from localStorage
+    (function showCarInfo() {
+      const cars = JSON.parse(localStorage.getItem("cars") || "[]");
+      const car = cars.find(c => String(c.id) === String(carId));
+      currentCar = car || null;
+      if (!car) {
+        carInfoDiv.textContent = "Car not found. Please go back and select again.";
+        return;
+      }
+      carInfoDiv.innerHTML = `
+        <p><span class="font-semibold">Car:</span> ${car.brand} ${car.model}</p>
+        <p><span class="font-semibold">Category:</span> ${car.category}</p>
+        <p><span class="font-semibold">Rent per day:</span> ₹${car.rent}</p>
+        <p><span class="font-semibold">Pickup:</span> ${car.address}</p>
+      `;
+    })();
+
+    function cancelBooking() {
+      window.location.href = "customer.html";
+    }
+
+    function buildDateTime(dateStr, timeStr) {
+      const t = timeStr && timeStr.trim() ? timeStr : "00:00";
+      return new Date(`${dateStr}T${t}:00`);
+    }
+
+    confirmBtn.onclick = () => {
+      if (!currentCar) {
+        alert("Car details missing.");
+        return;
+      }
+      const startDate = startDateInput.value;
+      const startTime = startTimeInput.value;
+      const endDate = endDateInput.value;
+      const endTime = endTimeInput.value;
+
+      if (!startDate || !endDate) {
+        alert("Select start and end dates.");
+        return;
+      }
+
+      const start = buildDateTime(startDate, startTime);
+      const end = buildDateTime(endDate, endTime);
+
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        alert("Invalid date/time.");
+        return;
+      }
+      if (end <= start) {
+        alert("End date/time must be after start date/time.");
+        return;
+      }
+
+      const diffMs = end - start;
+      const diffHours = diffMs / (1000 * 60 * 60);
+      const hoursRounded = Math.ceil(diffHours);
+
+      const dailyRent = Number(currentCar.rent) || 0;
+      const hourlyRate = dailyRent / 24;
+      const totalAmount = Math.round(hoursRounded * hourlyRate);
+
+      hoursText.textContent = hoursRounded;
+      totalAmountSpan.textContent = totalAmount;
+      costBox.classList.remove("hidden");
+
+      const bookingId = "BK_" + Date.now();
+      const currentUser = JSON.parse(sessionStorage.getItem("ridenow_current_user") || "null");
+
+      const booking = {
+        id: bookingId,
+        car_id: carId,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        hours: hoursRounded,
+        amount: totalAmount,
+        customerEmail: currentUser ? currentUser.email : null
+      };
+
+      const allBookings = JSON.parse(localStorage.getItem("ridenow_bookings") || "[]");
+      allBookings.push(booking);
+      localStorage.setItem("ridenow_bookings", JSON.stringify(allBookings));
+      localStorage.setItem("current_booking", bookingId);
+      localStorage.setItem("current_booking_amount", String(totalAmount));
+
+      window.location.href = `money.html?bookingId=${encodeURIComponent(bookingId)}`;
+    };
+  </script>
+
+</body>
+</html>

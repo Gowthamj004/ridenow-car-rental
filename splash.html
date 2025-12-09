@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RideNow - Welcome</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #5b3df5, #7c3aed);
+    font-family: 'Poppins', sans-serif;
+    color: #fff;
+  }
+
+  .scene {
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Car styling */
+  .car {
+    position: absolute;
+    bottom: 40%;
+    left: -250px;
+    width: 200px;
+    height: 70px;
+    background: #3b82f6;
+    border-radius: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: drive 3s linear forwards;
+  }
+
+  /* Car windows */
+  .top {
+    position: absolute;
+    top: -25px;
+    left: 10px;
+    width: 180px;
+    height: 30px;
+    background: #1d4ed8;
+    border-radius: 30px 30px 0 0;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .window {
+    width: 35px;
+    height: 15px;
+    background: #e2e8f0;
+    border-radius: 5px;
+  }
+
+  /* Headlights */
+  .headlight {
+    position: absolute;
+    right: -12px;
+    width: 12px;
+    height: 12px;
+    background: #fde68a;
+    border-radius: 50%;
+    box-shadow: 0 0 20px #fde68a;
+  }
+
+  .taillight {
+    position: absolute;
+    left: -12px;
+    width: 12px;
+    height: 12px;
+    background: #fca5a5;
+    border-radius: 50%;
+    box-shadow: 0 0 20px #f87171;
+  }
+
+  /* Wheels */
+  .wheel {
+    width: 36px;
+    height: 36px;
+    background: #1f2937;
+    border-radius: 50%;
+    position: absolute;
+    bottom: -18px;
+    animation: spin 0.4s linear infinite;
+  }
+  .wheel::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 20px;
+    height: 20px;
+    background: #9ca3af;
+    border-radius: 50%;
+  }
+  .wheel.front { right: 25px; }
+  .wheel.back { left: 25px; }
+
+  /* Title */
+  .title {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    text-align: center;
+    font-size: 3rem;
+    font-weight: 700;
+    text-shadow: 0 0 20px rgba(255,255,255,0.7);
+    animation: fadeIn 0.8s ease;
+  }
+
+  @keyframes drive {
+    0% { transform: translateX(-300px); }
+    100% { transform: translateX(120vw); }
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+  <div class="scene">
+    <div class="title">RideNow</div>
+
+    <div class="car">
+      <div class="top">
+        <div class="window"></div>
+        <div class="window"></div>
+        <div class="window"></div>
+      </div>
+      <div class="taillight"></div>
+      <div class="headlight"></div>
+      <div class="wheel back"></div>
+      <div class="wheel front"></div>
+    </div>
+  </div>
+
+  <script>
+    // Redirect after 3 seconds
+    setTimeout(() => {
+      window.location.href = "index.html";
+    }, 3000);
+  </script>
+</body>
+</html>

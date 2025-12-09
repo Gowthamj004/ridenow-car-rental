@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RideNow - Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script> <!-- [web:43] -->
+  <style>
+    .fade-in { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.8s ease forwards; }
+    .fade-in-delay-1 { animation-delay: 0.2s; }
+    .fade-in-delay-2 { animation-delay: 0.4s; }
+    .fade-in-delay-3 { animation-delay: 0.6s; }
+    @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+    .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .card-hover:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+    .rotate-360 { animation: rotate360 4s linear infinite; }
+    @keyframes rotate360 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <!-- Navbar -->
+  <nav class="bg-gradient-to-r from-red-600 to-orange-600 text-white p-4 flex justify-between items-center">
+    <h1 class="text-2xl font-bold">🛠 RideNow - Admin</h1>
+    <button onclick="logout()" class="bg-white text-red-600 px-4 py-2 rounded-lg hover:bg-gray-200">Logout</button>
+  </nav>
+
+  <div class="max-w-7xl mx-auto p-6 space-y-6">
+
+    <!-- Users -->
+    <div class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-4">All Users (Local KYC)</h2>
+      <table class="w-full border text-sm">
+        <thead class="bg-gray-200">
+          <tr>
+            <th class="p-2 border">Name</th>
+            <th class="p-2 border">Email</th>
+            <th class="p-2 border">Role</th>
+            <th class="p-2 border">Status</th>
+            <th class="p-2 border">Aadhaar</th>
+            <th class="p-2 border">Licence</th>
+            <th class="p-2 border">KYC Status</th>
+            <th class="p-2 border">Action</th>
+          </tr>
+        </thead>
+        <tbody id="users"></tbody>
+      </table>
+    </div>
+
+    <!-- Cars -->
+    <div class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-4">All Cars</h2>
+      <table class="w-full border">
+        <thead class="bg-gray-200">
+          <tr>
+            <th class="p-2 border">Brand</th>
+            <th class="p-2 border">Model</th>
+            <th class="p-2 border">Category</th>
+            <th class="p-2 border">Rent</th>
+            <th class="p-2 border">Provider</th>
+          </tr>
+        </thead>
+        <tbody id="cars"></tbody>
+      </table>
+    </div>
+
+    <!-- Bookings -->
+    <div class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-4">All Bookings</h2>
+      <table class="w-full border">
+        <thead class="bg-gray-200">
+          <tr>
+            <th class="p-2 border">Car</th>
+            <th class="p-2 border">Customer</th>
+            <th class="p-2 border">Dates</th>
+            <th class="p-2 border">Status</th>
+          </tr>
+        </thead>
+        <tbody id="bookings"></tbody>
+      </table>
+    </div>
+
+    <!-- Payments -->
+    <div class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-4">All Payments</h2>
+      <table class="w-full border">
+        <thead class="bg-gray-200">
+          <tr>
+            <th class="p-2 border">Booking</th>
+            <th class="p-2 border">Amount</th>
+            <th class="p-2 border">Status</th>
+          </tr>
+        </thead>
+        <tbody id="payments"></tbody>
+      </table>
+    </div>
+
+    <!-- Issues -->
+    <div class="bg-white shadow rounded-lg p-6">
+      <h2 class="text-xl font-bold mb-4">Reported Issues</h2>
+      <ul id="issues" class="space-y-2"></ul>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:5000";
+
+    // ===== USERS FROM LOCALSTORAGE WITH KYC =====
+    function maskAadhaar(a) {
+      if (!a) return "-";
+      const s = String(a);
+      if (s.length !== 12) return s;
+      return "XXXX-XXXX-" + s.slice(-4);
+    }
+    function maskLicence(l) {
+      if (!l) return "-";
+      const s = String(l);
+      if (s.length <= 4) return "****";
+      return s.slice(0, 4) + "****" + s.slice(-4);
+    }
+
+    function loadUsersLocal() {
+      const table = document.getElementById("users");
+      const users = JSON.parse(localStorage.getItem("ridenow_users") || "[]");
+      table.innerHTML = "";
+
+      if (users.length === 0) {
+        table.innerHTML = `<tr><td colspan="8" class="p-3 text-center text-gray-500">No users found in local storage.</td></tr>`;
+        return;
+      }
+
+      users.forEach(u => {
+        const kyc = u.kyc_status || (u.role === "admin" ? "not_required" : "pending");
+        const showKycBtn = u.role !== "admin";
+
+        table.innerHTML += `
+          <tr>
+            <td class="p-2 border">${u.name}</td>
+            <td class="p-2 border">${u.email}</td>
+            <td class="p-2 border capitalize">${u.role}</td>
+            <td class="p-2 border">${u.status || "active"}</td>
+            <td class="p-2 border">${u.role === "admin" ? "-" : maskAadhaar(u.aadhaar)}</td>
+            <td class="p-2 border">${u.role === "admin" ? "-" : maskLicence(u.licence)}</td>
+            <td class="p-2 border">
+              <span class="${kyc === "verified" ? "text-green-600" : "text-orange-600"} font-semibold">
+                ${kyc}
+              </span>
+            </td>
+            <td class="p-2 border">
+              ${showKycBtn ? `
+                <button
+                  onclick="toggleKycStatus('${u.id}')"
+                  class="px-3 py-1 rounded text-white ${kyc === "verified" ? "bg-gray-500" : "bg-emerald-600"}">
+                  ${kyc === "verified" ? "Mark Pending" : "Verify KYC"}
+                </button>
+              ` : "-"}
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function toggleKycStatus(userId) {
+      let users = JSON.parse(localStorage.getItem("ridenow_users") || "[]");
+      const idx = users.findIndex(u => u.id === userId);
+      if (idx === -1) return;
+
+      const current = users[idx].kyc_status || "pending";
+      users[idx].kyc_status = current === "verified" ? "pending" : "verified";
+      localStorage.setItem("ridenow_users", JSON.stringify(users));
+      alert("KYC status updated for " + users[idx].email);
+      loadUsersLocal();
+    }
+
+    // ===== EXISTING API-BASED SECTIONS (unchanged) =====
+    async function loadCars(){
+      try {
+        const res = await fetch(`${API_URL}/admin/cars`);
+        const cars = await res.json();
+        const table = document.getElementById("cars");
+        table.innerHTML = "";
+        cars.forEach(c => {
+          table.innerHTML += `
+            <tr>
+              <td class="p-2 border">${c.brand}</td>
+              <td class="p-2 border">${c.model}</td>
+              <td class="p-2 border">${c.category}</td>
+              <td class="p-2 border">₹${c.rent}</td>
+              <td class="p-2 border">${c.provider_name}</td>
+            </tr>
+          `;
+        });
+      } catch (e) {
+        document.getElementById("cars").innerHTML =
+          '<tr><td colspan="5" class="p-3 text-center text-gray-500">Cannot load cars (API offline).</td></tr>';
+      }
+    }
+
+    async function loadBookings(){
+      try {
+        const res = await fetch(`${API_URL}/admin/bookings`);
+        const bookings = await res.json();
+        const table = document.getElementById("bookings");
+        table.innerHTML = "";
+        bookings.forEach(b => {
+          table.innerHTML += `
+            <tr>
+              <td class="p-2 border">${b.brand} ${b.model}</td>
+              <td class="p-2 border">${b.customer_name}</td>
+              <td class="p-2 border">${b.start_date} → ${b.end_date}</td>
+              <td class="p-2 border">${b.status}</td>
+            </tr>
+          `;
+        });
+      } catch (e) {
+        document.getElementById("bookings").innerHTML =
+          '<tr><td colspan="4" class="p-3 text-center text-gray-500">Cannot load bookings (API offline).</td></tr>';
+      }
+    }
+
+    async function loadPayments(){
+      try {
+        const res = await fetch(`${API_URL}/admin/payments`);
+        const payments = await res.json();
+        const table = document.getElementById("payments");
+        table.innerHTML = "";
+        payments.forEach(p => {
+          table.innerHTML += `
+            <tr>
+              <td class="p-2 border">${p.booking_id}</td>
+              <td class="p-2 border">₹${p.amount}</td>
+              <td class="p-2 border">${p.status}</td>
+            </tr>
+          `;
+        });
+      } catch (e) {
+        document.getElementById("payments").innerHTML =
+          '<tr><td colspan="3" class="p-3 text-center text-gray-500">Cannot load payments (API offline).</td></tr>';
+      }
+    }
+
+    async function loadIssues(){
+      try {
+        const res = await fetch(`${API_URL}/admin/issues`);
+        const issues = await res.json();
+        const list = document.getElementById("issues");
+        list.innerHTML = "";
+        issues.forEach(i => {
+          list.innerHTML += `<li class="border p-3 rounded shadow">🚨 ${i.issue_text} (Booking: ${i.booking_id}, Customer: ${i.customer_name})</li>`;
+        });
+      } catch (e) {
+        document.getElementById("issues").innerHTML =
+          '<li class="text-gray-500">Cannot load issues (API offline).</li>';
+      }
+    }
+
+    function logout(){
+      sessionStorage.clear();
+      window.location.href = "auth.html";
+    }
+
+    window.onload = () => {
+      loadUsersLocal();
+      loadCars();
+      loadBookings();
+      loadPayments();
+      loadIssues();
+    };
+  </script>
+
+  <!-- Tech Stack Section (unchanged) -->
+  <section class="py-20 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16 fade-in">
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">Built with Modern Technology</h2>
+        <p class="text-xl text-gray-600">Scalable, secure, and performance-optimized</p>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div class="text-center fade-in">
+          <div class="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4 card-hover rotate-360">
+            <span class="text-3xl">🌐</span>
+          </div>
+          <h3 class="font-semibold text-gray-900">Frontend</h3>
+          <p class="text-sm text-gray-600">HTML, CSS, JS</p>
+        </div>
+        <div class="text-center fade-in fade-in-delay-1">
+          <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 card-hover rotate-360" style="animation-delay: 0.5s;">
+            <span class="text-3xl">⚡</span>
+          </div>
+          <h3 class="font-semibold text-gray-900">Backend</h3>
+          <p class="text-sm text-gray-600">Node.js</p>
+        </div>
+        <div class="text-center fade-in fade-in-delay-2">
+          <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 card-hover rotate-360" style="animation-delay: 1s;">
+            <span class="text-3xl">🗄️</span>
+          </div>
+          <h3 class="font-semibold text-gray-900">Database</h3>
+          <p class="text-sm text-gray-600">MySQL/PostgreSQL</p>
+        </div>
+        <div class="text-center fade-in fade-in-delay-3">
+          <div class="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4 card-hover rotate-360" style="animation-delay: 1.5s;">
+            <span class="text-3xl">☁️</span>
+          </div>
+          <h3 class="font-semibold text-gray-900">Cloud</h3>
+          <p class="text-sm text-gray-600">Scalable Hosting</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

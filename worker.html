@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RideNow - Worker Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow p-4 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-emerald-600 rounded flex items-center justify-center text-white text-2xl">🛠️</div>
+      <h1 class="text-xl font-bold text-emerald-600">RideNow — Worker</h1>
+    </div>
+    <button onclick="logout()" class="bg-gray-300 px-3 py-2 rounded">Logout</button>
+  </nav>
+
+  <main class="max-w-5xl mx-auto p-6 space-y-6">
+    <section>
+      <h2 class="text-2xl font-semibold mb-3">Assigned Door Delivery Jobs</h2>
+      <div id="jobsList" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    function logout() {
+      localStorage.clear();
+      sessionStorage.clear();
+      window.location.href = 'auth.html';
+    }
+
+    function loadJobs() {
+      const jobs = JSON.parse(localStorage.getItem("ridenow_jobs") || "[]");
+      const cars = JSON.parse(localStorage.getItem("cars") || "[]");
+      const jobsList = document.getElementById("jobsList");
+      jobsList.innerHTML = "";
+
+      if (jobs.length === 0) {
+        jobsList.innerHTML = '<p class="text-gray-500">No door-delivery jobs assigned yet.</p>';
+        return;
+      }
+
+      jobs.forEach(job => {
+        const car = cars.find(c => c.id === job.carId);
+        const div = document.createElement("div");
+        div.className = "bg-white rounded-lg shadow p-4 flex justify-between items-start";
+
+        div.innerHTML = `
+          <div>
+            <p class="text-sm text-gray-500">Job ID: ${job.id}</p>
+            <p class="text-sm text-gray-500">Location ID: ${job.locationId}</p>
+            <p class="mt-1"><span class="font-semibold">Delivery Location:</span> ${job.locationText}</p>
+            ${car ? `
+              <p class="mt-1"><span class="font-semibold">Car:</span> ${car.brand} ${car.model}</p>
+              <p class="text-sm text-gray-500">Fuel: ${car.fuel} • ${car.transmission}</p>
+            ` : `<p class="mt-1 text-red-500 text-sm">Car details not found.</p>`}
+            <p class="mt-1 text-sm text-gray-500">Customer: ${job.customerEmail || 'N/A'}</p>
+            <p class="mt-1 text-sm">
+              Status: <span class="font-semibold ${job.status === 'completed' ? 'text-green-600' : 'text-orange-600'}">
+                ${job.status}
+              </span>
+            </p>
+          </div>
+          <div class="flex flex-col gap-2">
+            <button onclick="markCompleted('${job.id}')" class="bg-emerald-600 text-white px-3 py-1 rounded text-sm hover:bg-emerald-700">
+              Mark Completed
+            </button>
+          </div>
+        `;
+        jobsList.appendChild(div);
+      });
+    }
+
+    function markCompleted(jobId) {
+      let jobs = JSON.parse(localStorage.getItem("ridenow_jobs") || "[]");
+      const idx = jobs.findIndex(j => j.id === jobId);
+      if (idx !== -1) {
+        jobs[idx].status = "completed";
+        localStorage.setItem("ridenow_jobs", JSON.stringify(jobs));
+        alert("✅ Job marked as completed.");
+        loadJobs();
+      }
+    }
+
+    window.onload = loadJobs;
+  </script>
+</body>
+</html>

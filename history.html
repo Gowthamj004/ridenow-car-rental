@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RideNow - Booking History</title>
+  <script src="https://cdn.tailwindcss.com"></script> <!-- [web:59] -->
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow p-4 flex justify-between items-center">
+    <h1 class="text-xl font-bold text-orange-600">🧾 Booking History</h1>
+    <a href="customer.html" class="bg-gray-200 px-4 py-2 rounded hover:bg-gray-300 text-sm">
+      ⬅ Back to Dashboard
+    </a>
+  </nav>
+
+  <!-- Content -->
+  <main class="max-w-5xl mx-auto p-6">
+    <h2 class="text-2xl font-semibold mb-4">Your Past & Current Bookings</h2>
+    <div id="historyList" class="space-y-3 text-sm"></div>
+  </main>
+
+  <script>
+    function loadHistory() {
+      const box = document.getElementById("historyList");
+      const currentUser = JSON.parse(sessionStorage.getItem("ridenow_current_user") || "null");
+
+      if (!currentUser) {
+        box.innerHTML = '<p class="text-gray-500">Please log in from the main site first.</p>';
+        return;
+      }
+
+      const allBookings = JSON.parse(localStorage.getItem("ridenow_bookings") || "[]");
+      const cars = JSON.parse(localStorage.getItem("cars") || "[]");
+      const my = allBookings.filter(b => b.customerEmail === currentUser.email);
+
+      if (my.length === 0) {
+        box.innerHTML = '<p class="text-gray-500">You have no bookings yet.</p>';
+        return;
+      }
+
+      // latest first
+      my.sort((a, b) => new Date(b.start) - new Date(a.start));
+
+      box.innerHTML = "";
+      my.forEach(b => {
+        const car = cars.find(c => String(c.id) === String(b.car_id));
+        const carText = car ? `${car.brand} ${car.model}` : `Car ID: ${b.car_id}`;
+        const now = new Date();
+        const end = new Date(b.end);
+        const status = end < now ? "Completed" : "Upcoming";
+
+        const div = document.createElement("div");
+        div.className = "bg-white border rounded-lg p-4 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-2";
+        div.innerHTML = `
+          <div>
+            <p class="font-semibold text-gray-800">Booking ID: ${b.id}</p>
+            <p class="text-gray-700">Car: ${carText}</p>
+            <p class="text-gray-600">From: ${new Date(b.start).toLocaleString()}</p>
+            <p class="text-gray-600">To: ${new Date(b.end).toLocaleString()}</p>
+          </div>
+          <div class="text-right">
+            <p class="font-semibold text-green-700">₹${b.amount}</p>
+            <span class="inline-block mt-1 px-3 py-1 text-xs rounded-full
+              ${status === "Completed" ? "bg-gray-200 text-gray-700" : "bg-emerald-100 text-emerald-700"}">
+              ${status}
+            </span>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    window.onload = loadHistory;
+  </script>
+</body>
+</html>

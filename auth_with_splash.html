@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RideNow — Login / Signup</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --violet1: #6A5AE0;
+    --violet2: #7C63D2;
+    --violet3: #9272E4;
+  }
+
+  /* ===== Splash Screen ===== */
+  #splash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--violet1), var(--violet2), var(--violet3));
+    overflow: hidden;
+    z-index: 100;
+    animation: fadeIn 0.8s ease-in;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .splash-title {
+    font-size: 4rem;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    animation: pulse 2s infinite;
+    z-index: 5;
+    position: relative;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.05); opacity: 0.9; }
+  }
+
+  /* ===== Car animation ===== */
+  .car {
+    position: absolute;
+    width: 110px;
+    height: auto;
+    bottom: -120px;
+    opacity: 0;
+    animation: carFly 3.5s cubic-bezier(0.55, 0.05, 0.25, 1) infinite;
+  }
+  .car:nth-child(3) { left: 20%; transform: rotate(-5deg); animation-delay: 0s; }
+  .car:nth-child(4) { left: 50%; transform: rotate(3deg); animation-delay: 0.8s; }
+  .car:nth-child(5) { left: 75%; transform: rotate(-2deg); animation-delay: 1.6s; }
+
+  @keyframes carFly {
+    0% { transform: translateY(120vh) scale(0.8) rotate(0deg); opacity: 0; }
+    15% { opacity: 1; }
+    50% { transform: translateY(-10vh) scale(1.05) rotate(2deg); opacity: 1; }
+    70% { transform: translateY(-60vh) scale(1) rotate(-2deg); opacity: 0.9; }
+    100% { transform: translateY(-120vh) scale(0.8) rotate(0deg); opacity: 0; }
+  }
+
+  .fade-out {
+    animation: fadeOut 1s ease forwards;
+  }
+  @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+
+  /* ===== Background ===== */
+  body {
+    background: linear-gradient(135deg, var(--violet1), var(--violet2), var(--violet3));
+    background-size: 300% 300%;
+    animation: gradientMove 5s ease infinite;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @keyframes gradientMove {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  /* ===== Auth Card ===== */
+  .auth-card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    max-width: 950px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+  }
+  .left {
+    background: linear-gradient(to bottom right, var(--violet2), var(--violet3));
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 3rem;
+  }
+  .left h1 {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    color: #fff;
+    text-shadow: 0 3px 8px rgba(0,0,0,0.4);
+  }
+  .right {
+    padding: 3rem;
+    background: #f9f9ff;
+    border-left: 4px solid var(--violet2);
+  }
+  .tab-active {
+    background: linear-gradient(to right, var(--violet2), var(--violet3));
+    color: white;
+    box-shadow: 0 4px 15px rgba(124,99,210,0.5);
+  }
+  label { color: #5B46C3; font-weight: 600; }
+  input, select {
+    border: 2px solid #9272E4;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: #7C63D2;
+    box-shadow: 0 0 6px #6A5AE0;
+  }
+</style>
+</head>
+
+<body>
+  <!-- ===== Splash Screen ===== -->
+  <div id="splash">
+    <div class="splash-title">🚗 RideNow</div>
+    <p class="text-white font-semibold mb-4">The Future of Smart Mobility</p>
+    <img src="https://cdn-icons-png.flaticon.com/512/744/744465.png" class="car" style="filter:hue-rotate(30deg);" />
+    <img src="https://cdn-icons-png.flaticon.com/512/744/744465.png" class="car" style="filter:hue-rotate(120deg);" />
+    <img src="https://cdn-icons-png.flaticon.com/512/744/744465.png" class="car" style="filter:hue-rotate(200deg);" />
+  </div>
+
+  <!-- ===== Auth Section ===== -->
+  <div class="auth-card hidden" id="authWrap">
+    <div class="left">
+      <h1>🚗 RideNow</h1>
+      <p class="text-lg text-violet-100">Book your dream car instantly.</p>
+      <a href="index.html" class="mt-6 bg-white text-violet-700 px-6 py-2 rounded-lg font-semibold shadow hover:bg-gray-100 transition">⬅ Back to Home</a>
+    </div>
+    <div class="right">
+      <div class="flex mb-6 space-x-2">
+        <button id="loginTab" class="flex-1 py-2 px-4 rounded-lg font-semibold tab-active">Login</button>
+        <button id="signupTab" class="flex-1 py-2 px-4 rounded-lg font-semibold bg-violet-100">Sign Up</button>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div><label>Email</label><input type="email" id="loginEmail" class="w-full px-4 py-3 rounded-lg" required /></div>
+        <div><label>Password</label><input type="password" id="loginPassword" class="w-full px-4 py-3 rounded-lg" required /></div>
+        <div class="flex justify-between items-center">
+          <button type="submit" class="bg-gradient-to-r from-violet-500 to-indigo-500 text-white px-6 py-2 rounded-lg font-semibold hover:scale-105 transition-all shadow-md">Login 🚀</button>
+          <a href="#" id="forgotBtn" class="text-violet-700 hover:underline">Forgot Password?</a>
+        </div>
+      </form>
+
+      <form id="signupForm" class="space-y-4 hidden">
+        <div><label>Full Name</label><input type="text" id="signupName" class="w-full px-4 py-3 rounded-lg" required /></div>
+        <div><label>Email</label><input type="email" id="signupEmail" class="w-full px-4 py-3 rounded-lg" required /></div>
+        <div><label>Password</label><input type="password" id="signupPassword" class="w-full px-4 py-3 rounded-lg" required /></div>
+        <div><label>Role</label>
+          <select id="signupRole" class="w-full px-4 py-3 rounded-lg" required>
+            <option value="customer">Customer</option>
+            <option value="provider">Provider</option>
+            <option value="worker">Worker</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-gradient-to-r from-violet-500 to-indigo-500 text-white py-3 rounded-lg font-semibold hover:scale-105 transition-all shadow-md">
+          Sign Up ✨
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Splash Transition
+    const splash = document.getElementById("splash");
+    const authWrap = document.getElementById("authWrap");
+    setTimeout(() => {
+      splash.classList.add("fade-out");
+      setTimeout(() => {
+        splash.style.display = "none";
+        authWrap.classList.remove("hidden");
+      }, 1000);
+    }, 4000);
+
+    // Tabs
+    const loginTab = document.getElementById("loginTab");
+    const signupTab = document.getElementById("signupTab");
+    const loginForm = document.getElementById("loginForm");
+    const signupForm = document.getElementById("signupForm");
+
+    loginTab.onclick = () => {
+      loginForm.classList.remove("hidden");
+      signupForm.classList.add("hidden");
+      loginTab.classList.add("tab-active");
+      signupTab.classList.remove("tab-active");
+    };
+
+    signupTab.onclick = () => {
+      signupForm.classList.remove("hidden");
+      loginForm.classList.add("hidden");
+      signupTab.classList.add("tab-active");
+      loginTab.classList.remove("tab-active");
+    };
+
+    // ====== Auth Logic ======
+    // Store user data in localStorage
+    function saveUser(user) {
+      let users = JSON.parse(localStorage.getItem("ridenow_users") || "[]");
+      users.push(user);
+      localStorage.setItem("ridenow_users", JSON.stringify(users));
+    }
+    function findUserByEmail(email) {
+      let users = JSON.parse(localStorage.getItem("ridenow_users") || "[]");
+      return users.find(u => u.email === email);
+    }
+    // Handle Signup
+    signupForm.onsubmit = function(event) {
+      event.preventDefault();
+      const name = document.getElementById("signupName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value;
+      const role = document.getElementById("signupRole").value;
+
+      if (!name || !email || !password) {
+        alert("Please fill in all fields.");
+        return;
+      }
+      if (findUserByEmail(email)) {
+        alert("Email already registered. Please log in!");
+        return;
+      }
+      saveUser({ name, email, password, role });
+      alert("Signup successful! Please log in.");
+      // Switch to login tab
+      loginTab.click();
+      signupForm.reset();
+    };
+
+    // Role to Redirect page mapping
+    const roleRedirect = {
+      customer: "customer.html",
+      provider: "provider.html",
+      worker: "worker.html"
+    };
+
+    // Handle Login
+    loginForm.onsubmit = function(event) {
+      event.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const user = findUserByEmail(email);
+      if (!user || user.password !== password) {
+        alert("Invalid email or password.");
+        return;
+      }
+      // Save logged-in user in session
+      sessionStorage.setItem("ridenow_current_user", JSON.stringify(user));
+      // Redirect based on role
+      const redirectPage = roleRedirect[user.role] || "dashboard.html";
+      window.location.href = redirectPage;
+    };
+  </script>
+</body>
+</html>
